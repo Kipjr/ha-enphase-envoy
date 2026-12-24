@@ -42,10 +42,6 @@ jobs:
           VALIDATE_JSON_PRETTIER: true
           VALIDATE_PYTHON: true
           VALIDATE_PYTHON_PYLINT: true
-          FIX_PYTHON_BLACK: true
-          FIX_PYTHON_ISORT: true
-          FIX_PYTHON_RUFF: true
-          FIX_PYTHON_RUFF_FORMAT: true
           SAVE_SUPER_LINTER_SUMMARY: true
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
