@@ -1,8 +1,0 @@
-{
-  "ENVOY_HOST": "envoy.local",
-  "ENVOY_USER": "secret",
-  "ENVOY_USER_PASS": "secret",
-  "ENVOY_USE_HTTPS": false,
-  "DEBUG": false,
-  "BATTERY_INSTALLED": false
-}

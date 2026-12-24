@@ -1,34 +1,62 @@
-# Enphase Envoy data collector
+# Enphase Envoy for Home Assistant
 
-This repository contains the legacy Enphase Envoy data collector. It supports Envoy firmware 5, 7 and 8, including battery live data where configured.
+Native Home Assistant integration for local Enphase Envoy telemetry. The integration detects Envoy firmware, authenticates with the supported method and creates sensors from numeric fields returned by the Envoy.
+
+## Supported devices
+
+- Firmware R5 and D5 (family 5): local installer digest authentication and the meter event stream.
+- Firmware D7 (family 7): local bearer-token API. An Enphase Enlighten account is used to request the token.
+- Firmware D8 (family 8): local bearer-token API. An Enphase Enlighten account is used to request the token.
+- Battery live-data endpoint for firmware 7/8 when Battery installed is enabled.
+
+Firmware support depends on the endpoints exposed by the Envoy model and software release. Unsupported firmware families are rejected during setup.
+
+## Installation
+
+### HACS
+
+1. Add this repository as a custom HACS integration repository.
+2. Select Enphase Envoy and install it.
+3. Restart Home Assistant.
+4. Open Settings → Devices & services → Add integration.
+5. Search for Enphase Envoy.
+
+### Manual
+
+Copy custom_components/enphase_envoy into the custom_components directory of your Home Assistant configuration. Restart Home Assistant, then add Enphase Envoy from Devices & services.
 
 ## Configuration
 
-Configure the collector with `data/options.json` or environment variables.
+| Field | Description |
+| --- | --- |
+| Host | Envoy hostname or IP address. Do not include a URL path. |
+| Enlighten email/password | Required for firmware 7 and 8. Not used for firmware 5. |
+| Prefer HTTPS | Select HTTPS as the first protocol. The integration tries the alternate scheme if needed. |
+| Verify TLS certificate | Enable certificate verification when the Envoy certificate is trusted. Disabled by default for self-signed Envoy certificates. |
+| Battery installed | Uses the Envoy live-data status endpoint for battery telemetry. |
+| Polling interval | Update interval in seconds. Allowed range: 5–300. |
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `ENVOY_HOST` | `envoy.local` | Envoy IP address or hostname |
-| `ENVOY_USE_HTTPS` | `false` | Preferred protocol. The other protocol is tried if needed. |
-| `ENVOY_USER` | unset | Enphase Enlighten account email for firmware 7 and 8 |
-| `ENVOY_USER_PASS` | unset | Enphase Enlighten account password for firmware 7 and 8 |
-| `BATTERY_INSTALLED` | `false` | Use the battery live-data endpoint |
-| `DEBUG` | `false` | Enable verbose logging |
-| `POLL_INTERVAL` | firmware-dependent | Delay between successful polls |
-| `RETRY_DELAY` | `0` | Retry delay after failed requests; minimum one second |
+The Enlighten credentials are stored in the Home Assistant config entry. They are used to obtain an Envoy bearer token; local telemetry requests are sent directly to the Envoy. Firmware 5 uses the local installer password derived from the Envoy serial number.
 
-Firmware 5 derives its local installer password from the Envoy serial number. Firmware 7 and 8 require Enlighten credentials to generate an access token.
+## Sensors
 
-## Running
+The integration creates one sensor for each numeric value found in the selected Envoy JSON response. Nested objects and arrays are represented with dotted source paths. Known power, energy, voltage, current and frequency fields receive Home Assistant device classes and units. Other numeric fields remain unitless sensors.
 
-Install dependencies with `pip install -r requirements.txt`, then run:
+The sensor set is discovered at runtime. Fields that appear later are added without reloading the integration. The source JSON path is available as an entity attribute.
 
-```sh
-python3 envoy_data.py
-```
+## Network and security
 
-Telemetry JSON records are written to standard output. Operational messages are also written to standard output.
+- Home Assistant must be able to reach the Envoy on the local network.
+- Firmware 7/8 token generation requires outbound HTTPS access to Enphase Enlighten and Entrez services.
+- TLS verification is disabled by default because Envoy devices commonly use self-signed certificates. Enable Verify TLS certificate only when the certificate chain is trusted.
+- Firmware 5 uses the Envoy legacy HTTP Digest authentication.
+- Do not expose the Envoy management interface to the Internet.
+- Do not share diagnostics without reviewing hostnames, serial numbers and telemetry.
 
-## Home Assistant integration
+## Troubleshooting
 
-The native Home Assistant integration is being developed in this repository. This standalone collector is retained temporarily as a reference for Envoy firmware handling and authentication.
+Enable Home Assistant debug logging for custom_components.enphase_envoy. Setup errors distinguish connection failures from Enlighten authentication failures. Confirm that the Envoy host is resolvable from Home Assistant and that the configured Enlighten account can access the Envoy.
+
+## Development
+
+The integration source is in custom_components/enphase_envoy. Unit tests for parsing and telemetry helpers are in tests.
