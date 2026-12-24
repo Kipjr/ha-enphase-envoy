@@ -1,7 +1,15 @@
 """Tests for Envoy parsing and telemetry helpers."""
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+
 import pytest
 
-from custom_components.enphase_envoy.helpers import flatten_numeric, parse_info
+HELPERS_PATH = Path(__file__).parents[1] / "custom_components" / "enphase_envoy" / "helpers.py"
+SPEC = spec_from_file_location("envoy_helpers", HELPERS_PATH)
+HELPERS = module_from_spec(SPEC)
+SPEC.loader.exec_module(HELPERS)
+flatten_numeric = HELPERS.flatten_numeric
+parse_info = HELPERS.parse_info
 
 
 @pytest.mark.parametrize(
@@ -20,9 +28,8 @@ def test_parse_info_firmware_families(software, firmware):
 
 def test_parse_info_rejects_unknown_firmware():
     """Reject firmware families without a supported API."""
-    xml = "<device><sn>123</sn><software>D9.1.0</software></device>"
     with pytest.raises(ValueError):
-        parse_info(xml)
+        parse_info("<device><sn>123</sn><software>D9.1.0</software></device>")
 
 
 def test_parse_info_requires_serial_and_software():
