@@ -1,0 +1,37 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Enphase Envoy Local",
+        "description": "Enter the local Envoy address. Firmware 7 and 8 require Enlighten credentials. Firmware 5 uses local installer authentication.",
+        "data": {
+          "host": "Hostname or IP address",
+          "username": "Enlighten email",
+          "password": "Enlighten password",
+          "use_https": "Prefer HTTPS",
+          "verify_ssl": "Verify TLS certificate",
+          "battery_installed": "Battery installed",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the Envoy or read its firmware information.",
+      "invalid_auth": "Enlighten authentication failed."
+    },
+    "abort": {
+      "already_configured": "This Envoy is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Enphase Envoy options",
+        "data": {
+          "battery_installed": "Battery installed",
+          "scan_interval": "Polling interval (seconds)"
+        }
+      }
+    }
+  }
+}
