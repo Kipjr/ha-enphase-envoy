@@ -18,6 +18,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
+# pylint: disable=too-few-public-methods
 class EnvoyCoordinator(DataUpdateCoordinator[dict]):
     """Coordinate telemetry updates."""
 
@@ -37,7 +38,9 @@ class EnvoyCoordinator(DataUpdateCoordinator[dict]):
         self.info = dict(self.api.info)
         super().__init__(
             hass, _LOGGER, name=DOMAIN, config_entry=entry,
-            update_interval=timedelta(seconds=settings.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
+            update_interval=timedelta(
+                seconds=settings.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+            ),
         )
 
     async def _async_update_data(self) -> dict:

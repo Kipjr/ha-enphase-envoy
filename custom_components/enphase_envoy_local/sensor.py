@@ -1,7 +1,11 @@
 """Dynamic numeric sensors for Enphase Envoy telemetry."""
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.const import (
     UnitOfElectricCurrent, UnitOfElectricFrequency, UnitOfElectricPotential,
     UnitOfEnergy, UnitOfPower,

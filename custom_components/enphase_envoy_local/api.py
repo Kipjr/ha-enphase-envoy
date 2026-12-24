@@ -1,4 +1,5 @@
 """Async client for local Envoy endpoints and Enphase token services."""
+# pylint: disable=too-many-instance-attributes,too-many-arguments,too-many-positional-arguments,too-many-locals
 from __future__ import annotations
 
 import asyncio
@@ -86,7 +87,8 @@ class EnvoyApi:
                 timeout=aiohttp.ClientTimeout(total=20),
             ) as response:
                 if response.status != 200:
-                    raise EnvoyAuthenticationError(f"Enlighten login failed: HTTP {response.status}")
+                    message = f"Enlighten login failed: HTTP {response.status}"
+                    raise EnvoyAuthenticationError(message)
                 login_data = await response.json(content_type=None)
             session_id = login_data.get("session_id")
             if not session_id:
@@ -101,7 +103,8 @@ class EnvoyApi:
                 timeout=aiohttp.ClientTimeout(total=20),
             ) as response:
                 if response.status != 200:
-                    raise EnvoyAuthenticationError(f"Envoy token request failed: HTTP {response.status}")
+                    message = f"Envoy token request failed: HTTP {response.status}"
+                    raise EnvoyAuthenticationError(message)
                 token = (await response.text()).strip()
             if not token:
                 raise EnvoyAuthenticationError("Enphase returned an empty token")
@@ -236,7 +239,8 @@ class EnvoyApi:
                 return await self._async_digest_stream()
             if self.battery_installed:
                 status = await self._async_get_json("/ivp/livedata/status")
-                if isinstance(status, dict) and status.get("connection", {}).get("sc_stream") == "disabled":
+                stream_status = status.get("connection", {}).get("sc_stream") if isinstance(status, dict) else None
+            if stream_status == "disabled":
                     async with self.session.post(
                         f"{self.base_url}/ivp/livedata/stream",
                         json={"enable": 1},
@@ -244,7 +248,8 @@ class EnvoyApi:
                         timeout=aiohttp.ClientTimeout(total=10), ssl=self._ssl_argument(),
                     ) as response:
                         if response.status not in (200, 204):
-                            raise EnvoyApiError(f"Unable to enable live data stream: HTTP {response.status}")
+                            message = f"Unable to enable live data stream: HTTP {response.status}"
+                            raise EnvoyApiError(message)
                 return status
             return await self._async_get_json("/ivp/meters/readings")
         except (aiohttp.ClientError, asyncio.TimeoutError) as err:

@@ -68,6 +68,7 @@ class EnphaseEnvoyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return EnphaseEnvoyOptionsFlow(config_entry)
 
 
+# pylint: disable=too-few-public-methods
 class EnphaseEnvoyOptionsFlow(config_entries.OptionsFlow):
     """Manage polling and battery options."""
 
@@ -80,8 +81,10 @@ class EnphaseEnvoyOptionsFlow(config_entries.OptionsFlow):
             return self.async_create_entry(title="", data=user_input)
         current = {**self.config_entry.data, **self.config_entry.options}
         schema = vol.Schema({
-            vol.Required(CONF_SCAN_INTERVAL, default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)):
-                vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
+            vol.Required(
+                CONF_SCAN_INTERVAL,
+                default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+            ): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
             vol.Required(CONF_BATTERY_INSTALLED, default=current.get(CONF_BATTERY_INSTALLED, False)): bool,
         })
         return self.async_show_form(step_id="init", data_schema=schema)
