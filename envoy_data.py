@@ -19,14 +19,11 @@ import urllib3
 import requests
 from requests.auth import HTTPDigestAuth
 import threading
-import pprint
 from datetime import datetime
 import time
 import xml.etree.ElementTree as ET
 #disable warnings of self signed certificate https
 urllib3.disable_warnings()
- 
-pp = pprint.PrettyPrinter()
 import xml.etree.ElementTree as ET
 import hashlib
 import os
@@ -79,9 +76,6 @@ dt_string = _Timestamp()
 #
 ##### Settings Start here
 #
-# I use the Home Assistant Mosquito broker add-on but you can use an external one if needed
-# python
-
 ENVOY_HOST = get_option("ENVOY_HOST", "envoy.local")  # ** Enter envoy-s IP. Note - use FQDN and not envoy.local if issues connecting
 ENVOY_USE_HTTPS= get_bool_option("ENVOY_USE_HTTPS")
 ENVOY_USER= get_option("ENVOY_USER")
@@ -292,103 +286,102 @@ def emupwGetMobilePasswd(serialNumber,userName,realm=None):
 def scrape_stream_production():
     poll_interval = get_float_option("POLL_INTERVAL", 1)
     global ENVOY_TOKEN
-    ENVOY_TOKEN=token_gen(ENVOY_TOKEN)
+    ENVOY_TOKEN = token_gen(ENVOY_TOKEN)
     while True:
-        delay = max(RETRY_DELAY, 1)  # floor the error retry at 1s; poll_interval on success
+        delay = max(RETRY_DELAY, 1)
         try:
             url = '%s://%s/production.json' % (ENVOY_SCHEME, ENVOY_HOST)
             headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
             stream = session.get(url, timeout=5, verify=False, headers=headers)
             if stream.status_code == 401:
-                print(dt_string,'Failed to autenticate', stream, ' generating new token')
-                ENVOY_TOKEN=token_gen(None)
+                print(dt_string, 'Authentication expired; generating a new token')
+                ENVOY_TOKEN = token_gen(None)
                 headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
                 stream = session.get(url, timeout=5, verify=False, headers=headers)
-            elif stream.status_code != 200:
-                print(dt_string,'Failed connect to Envoy got ', stream)
+            if stream.status_code != 200:
+                print(dt_string, 'Failed to connect to Envoy:', stream.status_code)
+            elif is_json_valid(stream.content):
+                print(json.dumps(stream.json()))
+                delay = poll_interval
             else:
-                if is_json_valid(stream.content):
-                    #print(dt_string, 'Json Response:', stream.json())
-                    json_string = json.dumps(stream.json())
-                    print(json_string)
-                    print(dt_string, 'Invalid Json Response:', stream.content)
-        except requests.exceptions.RequestException as e:
-            print(dt_string, ' Exception fetching stream data: %s' % e)
+                print(dt_string, 'Invalid JSON response:', stream.content)
+        except requests.exceptions.RequestException as err:
+            print(dt_string, 'Exception fetching production data:', err)
         time.sleep(delay)
+
 
 def scrape_stream_livedata():
     poll_interval = get_float_option("POLL_INTERVAL", 0.6)
     global ENVOY_TOKEN
-    ENVOY_TOKEN=token_gen(ENVOY_TOKEN)
-    activate_json={"enable": 1}
+    ENVOY_TOKEN = token_gen(ENVOY_TOKEN)
+    activate_json = {"enable": 1}
     while True:
-        delay = max(RETRY_DELAY, 1)  # floor the error retry at 1s; poll_interval on success
+        delay = max(RETRY_DELAY, 1)
         try:
-            url = 'https://%s/ivp/livedata/status' % ENVOY_HOST 
+            url = 'https://%s/ivp/livedata/status' % ENVOY_HOST
             headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
             stream = session.get(url, timeout=5, verify=False, headers=headers)
             if stream.status_code == 401:
-                print(dt_string,'Failed to autenticate', stream, ' generating new token')
-                ENVOY_TOKEN=token_gen(None)
+                print(dt_string, 'Authentication expired; generating a new token')
+                ENVOY_TOKEN = token_gen(None)
                 headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
                 stream = session.get(url, timeout=5, verify=False, headers=headers)
-            elif stream.status_code != 200:
-                print(dt_string,'Failed connect to Envoy got ', stream)
-            elif is_json_valid(stream.content):
-                if stream.json()['connection']['sc_stream'] == 'disabled':
-                    url_activate='https://%s/ivp/livedata/stream' % ENVOY_HOST
-                    print(dt_string, 'Stream is not active, trying to enable')
-                    response_activate=session.post(url_activate, verify=False, headers=headers, json=activate_json)
-                    if is_json_valid(response_activate.content):
-                        if response_activate.json()['sc_stream']=='enabled':
-                            print(dt_string, 'Success, stream is active now')
-                            delay = poll_interval  # not an error, give the Envoy a moment for fresh data
-                        else:
-                            print(dt_string, 'Failed to activate stream ', response_activate.content)
-                    else:
-                        print(dt_string, 'Invalid Json Response:', response_activate.content)
-                else:
-                    json_string = json.dumps(stream.json())
-                    #print(dt_string, 'Json Response:', json_string)
-                    print(json_string)
-                print(dt_string, 'Invalid Json Response:', stream.content)
 
-        except requests.exceptions.RequestException as e:
-            print(dt_string, ' Exception fetching stream data: %s' % e)
+            if stream.status_code != 200:
+                print(dt_string, 'Failed to connect to Envoy:', stream.status_code)
+            elif is_json_valid(stream.content):
+                status = stream.json()
+                if status['connection']['sc_stream'] == 'disabled':
+                    url_activate = 'https://%s/ivp/livedata/stream' % ENVOY_HOST
+                    print(dt_string, 'Stream is not active; trying to enable it')
+                    response_activate = session.post(
+                        url_activate, verify=False, headers=headers, json=activate_json
+                    )
+                    if is_json_valid(response_activate.content) and response_activate.json().get('sc_stream') == 'enabled':
+                        print(dt_string, 'Stream is active')
+                        delay = poll_interval
+                    else:
+                        print(dt_string, 'Failed to activate stream:', response_activate.content)
+                else:
+                    print(json.dumps(status))
+                    delay = poll_interval
+            else:
+                print(dt_string, 'Invalid JSON response:', stream.content)
+        except (requests.exceptions.RequestException, KeyError, TypeError) as err:
+            print(dt_string, 'Exception fetching live data:', err)
         time.sleep(delay)
+
 
 def scrape_stream_meters():
     poll_interval = get_float_option("POLL_INTERVAL", 0.6)
     global ENVOY_TOKEN
-    ENVOY_TOKEN=token_gen(ENVOY_TOKEN)
+    ENVOY_TOKEN = token_gen(ENVOY_TOKEN)
     while True:
-        delay = max(RETRY_DELAY, 1)  # floor the error retry at 1s; poll_interval on success
+        delay = max(RETRY_DELAY, 1)
         try:
             url = 'https://%s/ivp/meters/readings' % ENVOY_HOST
-            if DEBUG: print(dt_string, 'Url:', url)
             headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
-            if DEBUG: print(dt_string, 'headers:', headers)
+            if DEBUG:
+                print(dt_string, 'Requesting:', url)
             stream = session.get(url, timeout=5, verify=False, headers=headers)
-            if DEBUG: print(dt_string, 'stream:', stream.content)
             if stream.status_code == 401:
-                print(dt_string,'Failed to autenticate', stream, ' generating new token')
-                ENVOY_TOKEN=token_gen(None)
+                print(dt_string, 'Authentication expired; generating a new token')
+                ENVOY_TOKEN = token_gen(None)
                 headers = {"Authorization": "Bearer " + ENVOY_TOKEN}
-                if DEBUG: print(dt_string, 'headers after 401:', headers)
                 stream = session.get(url, timeout=5, verify=False, headers=headers)
-                if DEBUG: print(dt_string, 'stream after 401:', stream.content)
-            elif stream.status_code != 200:
-                print(dt_string,'Failed connect to Envoy got ', stream)
-                if DEBUG: print(dt_string, 'stream after != 200:', stream.content)
+
+            if stream.status_code != 200:
+                print(dt_string, 'Failed to connect to Envoy:', stream.status_code)
+            elif is_json_valid(stream.content):
+                data = stream.json()
+                if DEBUG:
+                    print(dt_string, 'Meter response received')
+                print(json.dumps(data))
+                delay = poll_interval
             else:
-                if is_json_valid(stream.content):
-                    if DEBUG: print(dt_string, 'Json Response:', stream.json())
-                    json_string = json.dumps(stream.json())
-                    print(json_string)
-                else:
-                    print(dt_string, 'Invalid Json Response:', stream.content)
-        except requests.exceptions.RequestException as e:
-            print(dt_string, ' Exception fetching stream data: %s' % e)
+                print(dt_string, 'Invalid JSON response:', stream.content)
+        except requests.exceptions.RequestException as err:
+            print(dt_string, 'Exception fetching meter data:', err)
         time.sleep(delay)
 
 def scrape_stream():
