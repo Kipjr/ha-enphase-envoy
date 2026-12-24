@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 # 
-# This version reads json from Envoy then publishes the json to mqtt broker
+# Reads telemetry from an Enphase Envoy and writes JSON records to stdout.
 #
 # Version 1.0 1st September 2021 - Initial release
 # Version 1.1 7th November 2021 - Include date/time to output for checking 
@@ -25,7 +25,6 @@ import time
 import xml.etree.ElementTree as ET
 #disable warnings of self signed certificate https
 urllib3.disable_warnings()
-import paho.mqtt.client as mqtt
  
 pp = pprint.PrettyPrinter()
 import xml.etree.ElementTree as ET
@@ -83,19 +82,12 @@ dt_string = _Timestamp()
 # I use the Home Assistant Mosquito broker add-on but you can use an external one if needed
 # python
 
-MQTT_HOST = get_option("MQTT_HOST")  # Note - if issues connecting, use FQDN for broker IP instead of hassio.local
-MQTT_PORT = int(get_option("MQTT_PORT", 1883))
-MQTT_TOPIC = get_option("MQTT_TOPIC", "envoy/json")  # Note - if you change this topic, you'll need to also change the value_templates in configuration.yaml
-MQTT_USER = get_option("MQTT_USER")     # As described in the Documentation for the HA Mosquito broker add-on, the MQTT user/password are the user setup for mqtt
-MQTT_PASSWORD = get_option("MQTT_PASSWORD")    # If you use an external broker, use those details instead
 ENVOY_HOST = get_option("ENVOY_HOST", "envoy.local")  # ** Enter envoy-s IP. Note - use FQDN and not envoy.local if issues connecting
 ENVOY_USE_HTTPS= get_bool_option("ENVOY_USE_HTTPS")
 ENVOY_USER= get_option("ENVOY_USER")
 ENVOY_USER_PASS= get_option("ENVOY_USER_PASS")
-USE_FREEDS= get_bool_option("USE_FREEDS")
 BATTERY_INSTALLED= get_bool_option("BATTERY_INSTALLED")
 DEBUG= get_bool_option("DEBUG")
-MQTT_TOPIC_FREEDS = "Inverter/GridWatts"
 RETRY_DELAY = get_float_option("RETRY_DELAY", 0)
 ####  End Settings - no changes after this line
 
@@ -204,11 +196,6 @@ if envoy_version != 5 and (not ENVOY_USER or not ENVOY_USER_PASS):
     print (dt_string,'Firmware', envoy_version, 'needs ENVOY_USER and ENVOY_USER_PASS to generate a token')
     sys.exit(1)
 
-if USE_FREEDS:
-    print (dt_string,'FREEDS is active, using topic:', MQTT_TOPIC_FREEDS)
-else:
-    print (dt_string,'FREEDS is inactive')
-
 #Token generator
 def token_gen(token):
     if token is None or token=='':
@@ -251,72 +238,6 @@ if envoy_version != 5:
                 pass
         except Exception as e:
             print(e)
-
-# The callback for when the client receives a CONNACK response from the server.
-    # Subscribing after on_connect() means that if the connection is lost
-    # the subscription will be renewed when reconnecting.
-    #The parameter rc is an integer giving the return code:
-    #0: Success
-    #1: Refused – unacceptable protocol version
-    #2: Refused – identifier rejected
-    #3: Refused – server unavailable
-    #4: Refused – bad user name or password (MQTT v3.1 broker only)
-    #5: Refused – not authorised (MQTT v3.1 broker only
-
-def on_connect(client, userdata, flags, rc):
-    """
-    Handle connections (or failures) to the broker.
-    This is called after the client has received a CONNACK message
-    from the broker in response to calling connect().
-    The parameter rc is an integer giving the return code:
-    0: Success
-    1: Refused . unacceptable protocol version
-    2: Refused . identifier rejected
-    3: Refused . server unavailable
-    4: Refused . bad user name or password (MQTT v3.1 broker only)
-    5: Refused . not authorised (MQTT v3.1 broker only)
-    """
-    if rc == 0:
-        print(dt_string,"Connected to %s:%s" % (MQTT_HOST, MQTT_PORT))
-        # Subscribe to our incoming topic
-        client.subscribe(MQTT_TOPIC)
-        print(dt_string,'Subscribed to MQTT_TOPIC:', "{0}".format(MQTT_TOPIC))
-    elif rc == 1:
-        print(dt_string," Connection refused - unacceptable protocol version")
-    elif rc == 2:
-        print(dt_string," Connection refused - identifier rejected")
-    elif rc == 3:
-        print(dt_string," Connection refused - server unavailable")
-    elif rc == 4:
-        print(dt_string," Connection refused - bad user name or password")
-    elif rc == 5:
-        print(dt_string," Connection refused - not authorised")
-    else:
-        print(dt_string," Connection failed - result code %d" % (rc))
-
-def on_publish(client, userdata, mid) :
-    print("mid: {0}".format(str(mid)))
-
-def on_disconnect(client, userdata, rc) :
-    print("Disconnect returned:")
-    print("client: {0}".format(str(client)))
-    print("userdata: {0}".format(str(userdata)))
-    print("result: {0}".format(str(rc)))
-
-def on_log(client, userdata, level, buf) :
-    print("{0}".format(buf))
-
-client               = mqtt.Client()
-client.on_connect    = on_connect
-#client.on_publish    = on_publish
-client.on_disconnect = on_disconnect
-# Uncomment to enable debug messages
-#client.on_log       = on_log
-client.username_pw_set(MQTT_USER, MQTT_PASSWORD)
-if DEBUG: print(dt_string, 'Will wait for mqtt connect')
-client.connect(MQTT_HOST,int(MQTT_PORT), 30)
-if DEBUG: print(dt_string, 'Finished waiting for mqtt connect')
-client.loop_start()
 
 ## Generation of Envoy password based on serial number, copy from https://github.com/sarnau/EnphaseEnergy/passwordCalc.py
 ## Credits to Markus Fritze https://github.com/sarnau/EnphaseEnergy
@@ -389,12 +310,7 @@ def scrape_stream_production():
                 if is_json_valid(stream.content):
                     #print(dt_string, 'Json Response:', stream.json())
                     json_string = json.dumps(stream.json())
-                    client.publish(topic= MQTT_TOPIC , payload= json_string, qos=0 )
-                    if USE_FREEDS: 
-                        json_string_freeds = json.dumps(round(stream.json()['consumption'][0]['wNow']))
-                        client.publish(topic= MQTT_TOPIC_FREEDS , payload= json_string_freeds, qos=0 )
-                    delay = poll_interval
-                else:
+                    print(json_string)
                     print(dt_string, 'Invalid Json Response:', stream.content)
         except requests.exceptions.RequestException as e:
             print(dt_string, ' Exception fetching stream data: %s' % e)
@@ -434,12 +350,7 @@ def scrape_stream_livedata():
                 else:
                     json_string = json.dumps(stream.json())
                     #print(dt_string, 'Json Response:', json_string)
-                    client.publish(topic= MQTT_TOPIC , payload= json_string, qos=0 )
-                    if USE_FREEDS: 
-                        json_string_freeds = json.dumps(round(stream.json()["meters"]["grid"]["agg_p_mw"]*0.001))
-                        client.publish(topic= MQTT_TOPIC_FREEDS , payload= json_string_freeds, qos=0 )
-                    delay = poll_interval
-            elif not is_json_valid(stream.content):
+                    print(json_string)
                 print(dt_string, 'Invalid Json Response:', stream.content)
 
         except requests.exceptions.RequestException as e:
@@ -473,12 +384,7 @@ def scrape_stream_meters():
                 if is_json_valid(stream.content):
                     if DEBUG: print(dt_string, 'Json Response:', stream.json())
                     json_string = json.dumps(stream.json())
-                    client.publish(topic= MQTT_TOPIC , payload= json_string, qos=0 )
-                    if USE_FREEDS: 
-                        json_string_freeds = json.dumps(round(stream.json()[1]["activePower"]))
-                        if DEBUG: print(dt_string, 'Json freeds:', stream.json()[1]["activePower"])
-                        client.publish(topic= MQTT_TOPIC_FREEDS , payload= json_string_freeds, qos=0 )
-                    delay = poll_interval
+                    print(json_string)
                 else:
                     print(dt_string, 'Invalid Json Response:', stream.content)
         except requests.exceptions.RequestException as e:
@@ -488,7 +394,7 @@ def scrape_stream_meters():
 def scrape_stream():
     serial = serialNumber.encode("utf-8")
     ENVOY_PASSWORD=emupwGetMobilePasswd(serial, userName)
-    print(dt_string, 'Envoy password is', ENVOY_PASSWORD)
+    if DEBUG: print(dt_string, 'Envoy password generated')
     if DEBUG: print(dt_string, 'Username:',userName.decode())
     auth = HTTPDigestAuth(userName.decode(), ENVOY_PASSWORD)
     if DEBUG: print(dt_string, 'auth:',auth)
@@ -507,7 +413,7 @@ def scrape_stream():
                     data = json.loads(line.replace(marker, b''))
 #                    if DEBUG: print(dt_string, 'Data:', data)
                     json_string = json.dumps(data)                                   
-                    client.publish(topic= MQTT_TOPIC , payload= json_string, qos=0 )
+                    print(json_string)
         except requests.exceptions.RequestException as e:
             print(dt_string, ' Exception fetching stream data: %s' % e)
             time.sleep(max(RETRY_DELAY, 1))
