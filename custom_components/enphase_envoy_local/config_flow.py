@@ -85,6 +85,9 @@ class EnphaseEnvoyOptionsFlow(config_entries.OptionsFlow):
                 CONF_SCAN_INTERVAL,
                 default=current.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
             ): vol.All(int, vol.Range(min=MIN_SCAN_INTERVAL, max=MAX_SCAN_INTERVAL)),
-            vol.Required(CONF_BATTERY_INSTALLED, default=current.get(CONF_BATTERY_INSTALLED, False)): bool,
+            vol.Required(
+                CONF_BATTERY_INSTALLED,
+                default=current.get(CONF_BATTERY_INSTALLED, False),
+            ): bool,
         })
         return self.async_show_form(step_id="init", data_schema=schema)

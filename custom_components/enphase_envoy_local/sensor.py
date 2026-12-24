@@ -30,11 +30,23 @@ def _metadata(path):
     if key in {"actenergydlvd", "actenergyrcvd"}:
         return SensorDeviceClass.ENERGY, UnitOfEnergy.WATT_HOUR, SensorStateClass.TOTAL_INCREASING
     if "voltage" in key:
-        return SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT, SensorStateClass.MEASUREMENT
+        return (
+            SensorDeviceClass.VOLTAGE,
+            UnitOfElectricPotential.VOLT,
+            SensorStateClass.MEASUREMENT,
+        )
     if "current" in key:
-        return SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE, SensorStateClass.MEASUREMENT
+        return (
+            SensorDeviceClass.CURRENT,
+            UnitOfElectricCurrent.AMPERE,
+            SensorStateClass.MEASUREMENT,
+        )
     if "freq" in key:
-        return SensorDeviceClass.FREQUENCY, UnitOfElectricFrequency.HERTZ, SensorStateClass.MEASUREMENT
+        return (
+            SensorDeviceClass.FREQUENCY,
+            UnitOfElectricFrequency.HERTZ,
+            SensorStateClass.MEASUREMENT,
+        )
     return None, None, None
 
 

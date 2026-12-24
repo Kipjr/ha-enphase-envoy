@@ -1,5 +1,6 @@
 """Async client for local Envoy endpoints and Enphase token services."""
-# pylint: disable=too-many-instance-attributes,too-many-arguments,too-many-positional-arguments,too-many-locals
+# pylint: disable=too-many-instance-attributes,too-many-arguments
+# pylint: disable=too-many-positional-arguments,too-many-locals
 from __future__ import annotations
 
 import asyncio
@@ -239,7 +240,9 @@ class EnvoyApi:
                 return await self._async_digest_stream()
             if self.battery_installed:
                 status = await self._async_get_json("/ivp/livedata/status")
-                stream_status = status.get("connection", {}).get("sc_stream") if isinstance(status, dict) else None
+                stream_status = None
+                if isinstance(status, dict):
+                    stream_status = status.get("connection", {}).get("sc_stream")
             if stream_status == "disabled":
                     async with self.session.post(
                         f"{self.base_url}/ivp/livedata/stream",
