@@ -7,7 +7,7 @@ from homeassistant.helpers.redact import async_redact_data
 
 from .const import CONF_PASSWORD, DOMAIN
 
-TO_REDACT = {CONF_PASSWORD, "token", "authorization"}
+TO_REDACT = {CONF_PASSWORD, "username", "token", "authorization"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict:

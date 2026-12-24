@@ -18,9 +18,9 @@ from .helpers import flatten_numeric, humanize_path
 def _metadata(path):
     """Map known Envoy fields to Home Assistant measurement metadata."""
     key = path.rsplit(".", 1)[-1].lower()
-    if key in {"activepower", "instantaneousdemand", "agg_p_mw"} or key.endswith("_watts"):
+    if key in {"activepower", "instantaneousdemand"} or key.endswith("_watts"):
         return SensorDeviceClass.POWER, UnitOfPower.WATT, SensorStateClass.MEASUREMENT
-    if "energy" in key:
+    if key in {"actenergydlvd", "actenergyrcvd"}:
         return SensorDeviceClass.ENERGY, UnitOfEnergy.WATT_HOUR, SensorStateClass.TOTAL_INCREASING
     if "voltage" in key:
         return SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT, SensorStateClass.MEASUREMENT
@@ -78,7 +78,10 @@ class EnvoyTelemetrySensor(CoordinatorEntity[EnvoyCoordinator], SensorEntity):
     @property
     def native_value(self):
         """Return the latest value."""
-        return flatten_numeric(self.coordinator.data or {}).get(self.path)
+        value = flatten_numeric(self.coordinator.data or {}).get(self.path)
+        if value is not None and self.path.rsplit(".", 1)[-1].lower() == "agg_p_mw":
+            return value / 1000
+        return value
 
     @property
     def extra_state_attributes(self):

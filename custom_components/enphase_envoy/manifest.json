@@ -2,6 +2,7 @@
   "domain": "enphase_envoy",
   "name": "Enphase Envoy",
   "codeowners": ["@Kipjr"],
+  "categories": ["energy"],
   "config_flow": true,
   "documentation": "https://github.com/Kipjr/ha-enphase-envoy",
   "integration_type": "hub",
