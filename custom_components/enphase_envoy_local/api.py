@@ -243,15 +243,19 @@ class EnvoyApi:
                 stream_status = None
                 if isinstance(status, dict):
                     stream_status = status.get("connection", {}).get("sc_stream")
-            if stream_status == "disabled":
+                if stream_status == "disabled":
                     async with self.session.post(
                         f"{self.base_url}/ivp/livedata/stream",
                         json={"enable": 1},
                         headers={"Authorization": f"Bearer {self.token}"},
-                        timeout=aiohttp.ClientTimeout(total=10), ssl=self._ssl_argument(),
+                        timeout=aiohttp.ClientTimeout(total=10),
+                        ssl=self._ssl_argument(),
                     ) as response:
                         if response.status not in (200, 204):
-                            message = f"Unable to enable live data stream: HTTP {response.status}"
+                            message = (
+                                "Unable to enable live data stream: "
+                                f"HTTP {response.status}"
+                            )
                             raise EnvoyApiError(message)
                 return status
             return await self._async_get_json("/ivp/meters/readings")
