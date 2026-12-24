@@ -7,13 +7,13 @@ on:
     tags:
       - "v*"
     paths:
-      - "envoy_to_mqtt_json.py"
+      - "envoy_data.py"
       - "requirements.txt"
       - "Dockerfile.standalone"
       - ".github/workflows/build-standalone.yml"
   pull_request:
     paths:
-      - "envoy_to_mqtt_json.py"
+      - "envoy_data.py"
       - "requirements.txt"
       - "Dockerfile.standalone"
       - ".github/workflows/build-standalone.yml"

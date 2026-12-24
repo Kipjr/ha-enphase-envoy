@@ -1,6 +1,6 @@
 name: "Enphase Envoy data collector"
 description: "Collects Enphase Envoy telemetry for firmware 5, 7 and 8"
-version: "1.0.26"
+version: "1.0.27"
 slug: "enphase_envoy_data"
 init: false
 arch:
