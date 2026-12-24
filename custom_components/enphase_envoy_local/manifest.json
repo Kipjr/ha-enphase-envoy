@@ -1,8 +1,8 @@
 {
-  "domain": "enphase_envoy",
-  "name": "Enphase Envoy",
-  "codeowners": ["@Kipjr"],
+  "domain": "enphase_envoy_local",
+  "name": "Enphase Envoy Local",
   "categories": ["energy"],
+  "codeowners": ["@Kipjr"],
   "config_flow": true,
   "documentation": "https://github.com/Kipjr/ha-enphase-envoy",
   "integration_type": "hub",

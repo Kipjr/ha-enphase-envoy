@@ -23,7 +23,7 @@ Firmware support depends on the endpoints exposed by the Envoy model and softwar
 
 ### Manual
 
-Copy custom_components/enphase_envoy into the custom_components directory of your Home Assistant configuration. Restart Home Assistant, then add Enphase Envoy from Devices & services.
+Copy custom_components/enphase_envoy_local into the custom_components directory of your Home Assistant configuration. Restart Home Assistant, then add Enphase Envoy from Devices & services.
 
 ## Configuration
 
@@ -59,4 +59,4 @@ Enable Home Assistant debug logging for custom_components.enphase_envoy. Setup e
 
 ## Development
 
-The integration source is in custom_components/enphase_envoy. Unit tests for parsing and telemetry helpers are in tests.
+The integration source is in custom_components/enphase_envoy_local. Unit tests for parsing and telemetry helpers are in tests.

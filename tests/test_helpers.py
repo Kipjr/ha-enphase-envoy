@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-HELPERS_PATH = Path(__file__).parents[1] / "custom_components" / "enphase_envoy" / "helpers.py"
+HELPERS_PATH = Path(__file__).parents[1] / "custom_components" / "enphase_envoy_local" / "helpers.py"
 SPEC = spec_from_file_location("envoy_helpers", HELPERS_PATH)
 HELPERS = module_from_spec(SPEC)
 SPEC.loader.exec_module(HELPERS)

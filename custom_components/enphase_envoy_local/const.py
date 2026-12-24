@@ -1,7 +1,7 @@
 """Constants for Enphase Envoy."""
 from datetime import timedelta
 
-DOMAIN = "enphase_envoy"
+DOMAIN = "enphase_envoy_local"
 CONF_HOST = "host"
 CONF_USERNAME = "username"
 CONF_PASSWORD = "password"
