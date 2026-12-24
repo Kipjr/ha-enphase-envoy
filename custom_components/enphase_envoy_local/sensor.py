@@ -43,8 +43,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator: EnvoyCoordinator = hass.data[DOMAIN][entry.entry_id]
     known = {}
     _add_new_entities(coordinator, entry, known, async_add_entities)
-    coordinator.async_add_listener(
-        lambda: _add_new_entities(coordinator, entry, known, async_add_entities)
+    entry.async_on_unload(
+        coordinator.async_add_listener(
+            lambda: _add_new_entities(coordinator, entry, known, async_add_entities)
+        )
     )
 
 

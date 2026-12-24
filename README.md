@@ -19,7 +19,7 @@ Firmware support depends on the endpoints exposed by the Envoy model and softwar
 2. Select Enphase Envoy and install it.
 3. Restart Home Assistant.
 4. Open Settings → Devices & services → Add integration.
-5. Search for Enphase Envoy.
+5. Search for Enphase Envoy Local.
 
 ### Manual
 
@@ -55,7 +55,7 @@ The sensor set is discovered at runtime. Fields that appear later are added with
 
 ## Troubleshooting
 
-Enable Home Assistant debug logging for custom_components.enphase_envoy. Setup errors distinguish connection failures from Enlighten authentication failures. Confirm that the Envoy host is resolvable from Home Assistant and that the configured Enlighten account can access the Envoy.
+Enable Home Assistant debug logging for custom_components.enphase_envoy_local. Setup errors distinguish connection failures from Enlighten authentication failures. Confirm that the Envoy host is resolvable from Home Assistant and that the configured Enlighten account can access the Envoy.
 
 ## Development
 

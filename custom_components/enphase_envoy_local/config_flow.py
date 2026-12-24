@@ -37,7 +37,7 @@ class EnphaseEnvoyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(info["serial"])
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title=f"Enphase Envoy {info['serial']}",
+                    title=f"Enphase Envoy Local {info['serial']}",
                     data={
                         **user_input, CONF_HOST: host, "serial": info["serial"],
                         "firmware": info["firmware"], "software": info["software"],

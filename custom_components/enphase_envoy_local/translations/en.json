@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect Enphase Envoy",
+        "title": "Connect Enphase Envoy Local",
         "description": "Enter the local Envoy address. Firmware 7 and 8 require Enlighten credentials. Firmware 5 uses local installer authentication.",
         "data": {
           "host": "Hostname or IP address",
