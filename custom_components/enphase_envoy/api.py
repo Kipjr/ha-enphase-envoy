@@ -231,18 +231,21 @@ class EnvoyApi:
 
     async def async_get_data(self) -> dict[str, Any]:
         """Fetch telemetry for the detected firmware."""
-        if self.info["firmware"] == 5:
-            return await self._async_digest_stream()
-        if self.battery_installed:
-            status = await self._async_get_json("/ivp/livedata/status")
-            if isinstance(status, dict) and status.get("connection", {}).get("sc_stream") == "disabled":
-                async with self.session.post(
-                    f"{self.base_url}/ivp/livedata/stream",
-                    json={"enable": 1},
-                    headers={"Authorization": f"Bearer {self.token}"},
-                    timeout=aiohttp.ClientTimeout(total=10), ssl=self._ssl_argument(),
-                ) as response:
-                    if response.status not in (200, 204):
-                        raise EnvoyApiError(f"Unable to enable live data stream: HTTP {response.status}")
-            return status
-        return await self._async_get_json("/ivp/meters/readings")
+        try:
+            if self.info["firmware"] == 5:
+                return await self._async_digest_stream()
+            if self.battery_installed:
+                status = await self._async_get_json("/ivp/livedata/status")
+                if isinstance(status, dict) and status.get("connection", {}).get("sc_stream") == "disabled":
+                    async with self.session.post(
+                        f"{self.base_url}/ivp/livedata/stream",
+                        json={"enable": 1},
+                        headers={"Authorization": f"Bearer {self.token}"},
+                        timeout=aiohttp.ClientTimeout(total=10), ssl=self._ssl_argument(),
+                    ) as response:
+                        if response.status not in (200, 204):
+                            raise EnvoyApiError(f"Unable to enable live data stream: HTTP {response.status}")
+                return status
+            return await self._async_get_json("/ivp/meters/readings")
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
+            raise EnvoyApiError(f"Envoy communication failed: {err}") from err

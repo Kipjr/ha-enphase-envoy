@@ -25,13 +25,13 @@ class EnphaseEnvoyConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
-            api = EnvoyApi(
-                async_get_clientsession(self.hass), host,
-                user_input.get(CONF_USERNAME, ""), user_input.get(CONF_PASSWORD, ""),
-                user_input[CONF_USE_HTTPS], user_input[CONF_VERIFY_SSL],
-                user_input[CONF_BATTERY_INSTALLED],
-            )
             try:
+                api = EnvoyApi(
+                    async_get_clientsession(self.hass), host,
+                    user_input.get(CONF_USERNAME, ""), user_input.get(CONF_PASSWORD, ""),
+                    user_input[CONF_USE_HTTPS], user_input[CONF_VERIFY_SSL],
+                    user_input[CONF_BATTERY_INSTALLED],
+                )
                 info = await api.async_get_info()
                 await api.async_authenticate()
                 await self.async_set_unique_id(info["serial"])

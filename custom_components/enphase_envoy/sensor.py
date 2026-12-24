@@ -18,7 +18,7 @@ from .helpers import flatten_numeric, humanize_path
 def _metadata(path):
     """Map known Envoy fields to Home Assistant measurement metadata."""
     key = path.rsplit(".", 1)[-1].lower()
-    if key in {"activepower", "instantaneousdemand"} or key.endswith("_watts"):
+    if key in {"activepower", "instantaneousdemand", "agg_p_mw"} or key.endswith("_watts"):
         return SensorDeviceClass.POWER, UnitOfPower.WATT, SensorStateClass.MEASUREMENT
     if key in {"actenergydlvd", "actenergyrcvd"}:
         return SensorDeviceClass.ENERGY, UnitOfEnergy.WATT_HOUR, SensorStateClass.TOTAL_INCREASING
